@@ -10,7 +10,7 @@ node mosaic.mjs examples/manifest.json examples/game game game-credits examples/
 node mosaic.mjs examples/manifest.json examples/book book book-credits examples/source
 ```
 
-Open the generated HTML in a browser to review or print the credits. The JSON contains file SHA-256 hashes, transitive source IDs and warnings. Exit status 0 means the scan completed. Review the warning list even when it completes successfully. Both adapters scan all regular files in the supplied directory, and the book adapter also carries declared page labels. Packed games, PDFs, archives, thumbnails, SQLite, embedded metadata and automatic REUSE imports are outside this workflow.
+Each successful scan prints the JSON and HTML filenames and a summary with the warning count. Open the generated HTML in a browser to review or print the credits. Each HTML warning includes a suggested remedy. The JSON contains file SHA-256 hashes, transitive source IDs and matching `warnings` and `remedies` arrays in the same order. Exit status 0 means the scan completed. Review the warning list even when it completes successfully. Both adapters scan all regular files in the supplied directory, and the book adapter also carries declared page labels. Packed games, PDFs, archives, thumbnails, SQLite, embedded metadata and automatic REUSE imports are outside this workflow.
 
 Choose a new report prefix outside both input directories. Mosaic reserves both report names before writing and attempts to remove its own reservations after a write failure. Keep the directories stable while scanning and writing reports.
 

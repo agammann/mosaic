@@ -51,6 +51,21 @@ async function files(root, dir = root) {
   }
   return result.sort();
 }
+function remedy(status, kind) {
+  const hash = kind === 'evidence' ? 'evidence_sha256' : 'sha256';
+  switch (status) {
+    case 'unmapped': return 'Add this export path and its asset IDs to outputs or remove the unintended file from the export.';
+    case 'missing output': return 'Restore the exported file or correct its path in outputs.';
+    case 'incomplete evidence': return 'Fill in creator, source_url, license and evidence from verified records.';
+    case 'missing-path': return `Set ${kind}_path relative to the source directory.`;
+    case 'missing-root': return 'Supply the source directory containing the declared files.';
+    case 'missing-file': return `Restore the file or correct ${kind}_path in the manifest.`;
+    case 'not-regular-file': return `Point ${kind}_path to a regular file instead of a directory.`;
+    case 'missing-expected-hash': return `Verify the intended ${kind} file and record its SHA-256 in ${hash} on the ${kind === 'output' ? 'output' : 'asset'} entry.`;
+    case 'hash-mismatch': return `Compare the ${kind} file with a trusted copy. Restore it or update ${hash} only after confirming the change.`;
+  }
+}
+
 export async function inspect(manifest, root, kind, sourceRoot) {
   if (!['game','book'].includes(kind)) throw Error('Adapter must be game or book');
   if (!Array.isArray(manifest.assets) || !Array.isArray(manifest.outputs)) throw Error('Manifest needs assets and outputs arrays');
@@ -81,24 +96,31 @@ export async function inspect(manifest, root, kind, sourceRoot) {
     for (const id of ids) credits.set(id, assets.get(id));
     outputs.push({path:filename,sha256,page:kind === 'book' ? (declared?.page ?? null) : undefined,assets:ids, status:declared ? (!declared.sha256 ? 'missing-expected-hash' : declared.sha256.toLowerCase() !== sha256 ? 'hash-mismatch' : 'mapped') : 'unmapped'});
   }
-  const warnings = [];
-  for (const o of outputs) if(o.status !== 'mapped') warnings.push(`${o.status}: ${o.path}`);
-  for (const o of manifest.outputs) if (!shipped.includes(o.path)) warnings.push(`missing output: ${o.path}`);
+  const warnings = [], remedies = [];
+  function warn(status, name, kind) {
+    warnings.push(`${kind && kind !== 'output' ? kind+' ' : ''}${status}: ${name}`);
+    remedies.push(remedy(status, kind));
+  }
+  for (const o of outputs) if(o.status !== 'mapped') warn(o.status, o.path, 'output');
+  for (const o of manifest.outputs) if (!shipped.includes(o.path)) warn('missing output', o.path);
   const verification = [];
   for (const a of credits.values()) {
-    if (![a.creator, a.source_url, a.license, a.evidence].every(hasText)) warnings.push(`incomplete evidence: ${a.id}`);
+    if (![a.creator, a.source_url, a.license, a.evidence].every(hasText)) warn('incomplete evidence', a.id);
     const source = await verifyFile(sourceRoot,a.source_path,a.sha256);
     const evidence = await verifyFile(sourceRoot,a.evidence_path,a.evidence_sha256);
     verification.push({asset:a.id,source,evidence});
-    if (source.status !== 'matched') warnings.push(`source ${source.status}: ${a.id}`);
-    if (evidence.status !== 'matched') warnings.push(`evidence ${evidence.status}: ${a.id}`);
+    if (source.status !== 'matched') warn(source.status, a.id, 'source');
+    if (evidence.status !== 'matched') warn(evidence.status, a.id, 'evidence');
   }
-  return {schema:'mosaic-report-2',adapter:kind,outputs,credits:[...credits.values()],verification,warnings};
+  return {schema:'mosaic-report-2',adapter:kind,outputs,credits:[...credits.values()],verification,warnings,remedies};
 }
 export function html(report) {
   const display = (value, fallback) => esc(hasText(value) ? value : fallback);
   const credits = report.credits.map(a=>`<li><strong>${display(a.title, a.id)}</strong> — ${display(a.creator, 'Creator unknown')}<br>License: ${display(a.license, 'unknown')} · Source: ${display(a.source_url, 'unknown')}<br>Evidence: ${display(a.evidence, 'missing')}</li>`).join('\n');
-  const warnings = report.warnings.map(w=>`<li>${esc(w)}</li>`).join('\n');
+  const warnings = report.warnings.map((w,i)=>{
+    const suggestion = report.remedies?.[i];
+    return `<li>${esc(w)}${suggestion ? '<br>'+esc(suggestion) : ''}</li>`;
+  }).join('\n');
   return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Release credits</title><style>body{font:16px/1.6 system-ui;max-width:48rem;margin:3rem auto;padding:0 1rem}li{margin:1rem 0}@media print{body{margin:0}}</style><h1>Release credits</h1><p>Based on declarations and files scanned. Review before publication.</p><ul>${credits}</ul><h2>Needs review</h2><ul>${warnings || '<li>None detected; declarations still require review.</li>'}</ul></html>`;
 }
 function inside(root, candidate) {
@@ -141,13 +163,16 @@ export async function writeReports(prefix, report, protectedRoots) {
   } finally {
     await Promise.all(opened.filter(item => !item.closed).map(item => item.handle.close()));
   }
+  return names;
 }
 async function main() {
   const [manifestFile,root,kind,out,sourceRoot] = process.argv.slice(2);
   if (!out || !sourceRoot) throw Error('Usage: node mosaic.mjs manifest.json export-directory game|book report-prefix source-directory');
   const manifest = JSON.parse(await readFile(manifestFile,'utf8'));
   const report = await inspect(manifest,root,kind,sourceRoot);
-  await writeReports(out,report,[root,sourceRoot]);
-  console.log(`${report.outputs.length} files, ${report.credits.length} credited assets, ${report.warnings.length} warnings`);
+  const names = await writeReports(out,report,[root,sourceRoot]);
+  console.log(`Wrote ${names.join(" and ")}`);
+  const count = (items, label) => `${items.length} ${label}${items.length === 1 ? '' : 's'}`;
+  console.log([count(report.outputs,'file'), count(report.credits,'credited asset'), count(report.warnings,'warning')].join(', '));
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(e=>{console.error(e.message);process.exitCode=1});

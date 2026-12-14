@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,readFile,rm,symlink,mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {inspect,html,writeReports} from './mosaic.mjs';
@@ -38,3 +39,46 @@ test('source and evidence paths reject traversal and absolute or drive paths',()
 test('symlink sources and shipped files are rejected',async t=>fixture(async d=>{const src=await mkdtemp(path.join(os.tmpdir(),'mosaic-src-'));try{await mkdir(path.join(src,'actual'));await writeFile(path.join(src,'actual','source'),'source');try{await symlink(path.join(src,'actual'),path.join(src,'link'),'junction')}catch(e){if(['EPERM','EACCES'].includes(e.code)){t.skip('symlink creation unavailable');return}throw e}const m={assets:[asset('a',{source_path:'link/source'})],outputs:[{path:'page.png',assets:['a']}]};await assert.rejects(inspect(m,d,'game',src),/Symlink/);await symlink(path.join(src,'actual'),path.join(d,'link'),'junction');await assert.rejects(inspect({assets:[],outputs:[]},d,'game',src),/Symlink/)}finally{await rm(src,{recursive:true,force:true})}}));
 test('existing JSON or HTML reports and manifest collisions preserve both files',async()=>{const d=await mkdtemp(path.join(os.tmpdir(),'mosaic-out-'));try{const root=path.join(d,'input');await mkdir(root);const report={credits:[],warnings:[]};for(const ext of ['json','html']){const prefix=path.join(d,`existing-${ext}`),original=prefix+'.'+ext;await writeFile(original,'original bytes');await assert.rejects(writeReports(prefix,report,[root]));assert.equal(await readFile(original,'utf8'),'original bytes');await assert.rejects(readFile(prefix+(ext==='json'?'.html':'.json')),e=>e.code==='ENOENT')}const manifest=path.join(d,'manifest.json');await writeFile(manifest,'manifest bytes');await assert.rejects(writeReports(path.join(d,'manifest'),report,[root]));assert.equal(await readFile(manifest,'utf8'),'manifest bytes')}finally{await rm(d,{recursive:true,force:true})}});
 test('report paths within source and export roots are rejected before creation',async()=>{const d=await mkdtemp(path.join(os.tmpdir(),'mosaic-roots-'));try{const src=path.join(d,'src'),out=path.join(d,'export');await mkdir(src);await mkdir(out);for(const root of [src,out]){const prefix=path.join(root,'report');await assert.rejects(writeReports(prefix,{credits:[],warnings:[]},[src,out]),/outside input/);await assert.rejects(readFile(prefix+'.json'),e=>e.code==='ENOENT');await assert.rejects(readFile(prefix+'.html'),e=>e.code==='ENOENT')} }finally{await rm(d,{recursive:true,force:true})}});
+
+test('CLI names both reports and counts their warnings',()=>fixture(async d=>{
+  const prefix = path.join(d,'my credits');
+  const output = execFileSync(process.execPath,
+    ['mosaic.mjs','examples/manifest.json','examples/game','game',prefix,'examples/source'],
+    {cwd:new URL('.',import.meta.url),encoding:'utf8'});
+  const report = JSON.parse(await readFile(prefix+'.json','utf8'));
+  assert.ok(output.includes(prefix+'.json') && output.includes(prefix+'.html'));
+  assert.ok(output.includes(report.warnings.length+' warnings'));
+  assert.match(await readFile(prefix+'.html','utf8'),/Release credits/);
+}));
+
+test('each warning has a matching remedy in JSON and HTML',()=>fixture(async d=>{
+  await mkdir(path.join(d,'directory'));
+  const outputs = [{path:'page.png',assets:['a']},{path:'absent',assets:['a']}];
+  for (const [file,root,hash,expected] of [
+    [undefined,d,null,'_path'], ['page.png',undefined,null,'source directory'],
+    ['absent',d,null,'Restore'], ['directory',d,null,'regular file'],
+    ['page.png',d,null,'SHA-256'], ['page.png',d,'wrong','trusted copy']
+  ]) {
+    const a = {id:'a',source_path:file,evidence_path:file,sha256:hash,evidence_sha256:hash};
+    const report = await inspect({assets:[a],outputs},d,'book',root);
+    assert.equal(report.warnings.length,5);
+    assert.equal(report.remedies.length,5);
+    for (const [i,term] of ['SHA-256','exported file','creator',expected,expected].entries()) {
+      assert.ok(report.remedies[i].includes(term));
+      assert.ok(html(report).includes(report.warnings[i]+'<br>'+report.remedies[i]));
+    }
+  }
+  const unmapped = await inspect({assets:[],outputs:[]},d,'game',d);
+  assert.match(unmapped.remedies[0],/asset IDs/);
+}));
+
+test('CLI uses singular counts for one file, credit and warning',()=>fixture(async d=>{
+  const manifest = JSON.parse(await readFile(new URL('examples/manifest.json',import.meta.url)));
+  manifest.outputs[0].assets = ['illustration'];
+  const file = path.join(d,'manifest.json');
+  await writeFile(file,JSON.stringify(manifest));
+  const out = execFileSync(process.execPath,
+    ['mosaic.mjs',file,'examples/book','book',path.join(d,'credits'),'examples/source'],
+    {cwd:new URL('.',import.meta.url),encoding:'utf8'});
+  assert.equal(out.trim().split('\n').at(-1),'1 file, 1 credited asset, 1 warning');
+}));
