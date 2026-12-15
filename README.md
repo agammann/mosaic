@@ -7,6 +7,13 @@ Requires Node.js 20 or later. Run from this directory using Node's built-in modu
 ```sh
 node --test
 node mosaic.mjs examples/manifest.json examples/game game game-credits examples/source
+```
+
+The game sample prints `2 files, 2 credited assets, 2 warnings`. Open `game-credits.html` and look for `missing-expected-hash: art.txt` under **Needs review**. The sample manifest omits the expected SHA-256 for that export, so Mosaic has no value to compare with the file’s hash.
+
+The book sample uses the same manifest.
+
+```sh
 node mosaic.mjs examples/manifest.json examples/book book book-credits examples/source
 ```
 
