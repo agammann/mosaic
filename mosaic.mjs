@@ -172,6 +172,8 @@ async function main() {
   const report = await inspect(manifest,root,kind,sourceRoot);
   const names = await writeReports(out,report,[root,sourceRoot]);
   console.log(`Wrote ${names.join(" and ")}`);
+  const warningNames = new Set(report.warnings.map(w => w.split(':', 1)[0]));
+  if (warningNames.size) console.log('Warnings: ' + [...warningNames].join(', '));
   const count = (items, label) => `${items.length} ${label}${items.length === 1 ? '' : 's'}`;
   console.log([count(report.outputs,'file'), count(report.credits,'credited asset'), count(report.warnings,'warning')].join(', '));
 }

@@ -47,6 +47,7 @@ test('CLI names both reports and counts their warnings',()=>fixture(async d=>{
     {cwd:new URL('.',import.meta.url),encoding:'utf8'});
   const report = JSON.parse(await readFile(prefix+'.json','utf8'));
   assert.ok(output.includes(prefix+'.json') && output.includes(prefix+'.html'));
+  assert.equal(output.split('\n')[1], 'Warnings: missing-expected-hash, unmapped');
   assert.ok(output.includes(report.warnings.length+' warnings'));
   assert.match(await readFile(prefix+'.html','utf8'),/Release credits/);
 }));
