@@ -117,7 +117,23 @@ export async function inspect(manifest, root, kind, sourceRoot) {
 export function html(report) {
   const display = (value, fallback) => esc(hasText(value) ? value : fallback);
   const credits = report.credits.map(a=>`<li><strong>${display(a.title, a.id)}</strong> — ${display(a.creator, 'Creator unknown')}<br>License: ${display(a.license, 'unknown')} · Source: ${display(a.source_url, 'unknown')}<br>Evidence: ${display(a.evidence, 'missing')}</li>`).join('\n');
+  const groups = new Map(), byWarning = new Map();
+  for (const {asset,evidence} of report.verification ?? []) {
+    if (!evidence.path || evidence.status === 'matched') continue;
+    const prefix = `evidence ${evidence.status}: `;
+    const label = prefix + evidence.path;
+    if (!groups.has(label)) groups.set(label,{label,ids:[]});
+    const group = groups.get(label);
+    group.ids.push(asset);
+    byWarning.set(prefix + asset,group);
+  }
   const warnings = report.warnings.map((w,i)=>{
+    const group = byWarning.get(w);
+    if (group && group.ids.length > 1) {
+      if (group.shown) return '';
+      group.shown = true;
+      w = `${group.label} (affected IDs: ${group.ids.join(', ')})`;
+    }
     const suggestion = report.remedies?.[i];
     return `<li>${esc(w)}${suggestion ? '<br>'+esc(suggestion) : ''}</li>`;
   }).join('\n');

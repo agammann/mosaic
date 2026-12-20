@@ -83,3 +83,19 @@ test('CLI uses singular counts for one file, credit and warning',()=>fixture(asy
     {cwd:new URL('.',import.meta.url),encoding:'utf8'});
   assert.equal(out.trim().split('\n').at(-1),'1 file, 1 credited asset, 1 warning');
 }));
+
+test('HTML groups shared evidence by path and status without changing JSON',()=>fixture(async d=>{
+  const shared = {evidence_path:'a&b.txt',evidence_sha256:'wrong'};
+  await writeFile(path.join(d,shared.evidence_path),'changed');
+  const assets = [asset('base',shared),asset('<edit>',{...shared,derived_from:['base']}),
+    asset('unpinned',{evidence_path:shared.evidence_path}),asset('other',{evidence_path:'page.png',evidence_sha256:'wrong'})];
+  const report = await inspect({assets,outputs:[{path:'page.png',assets:['<edit>','unpinned','other']}]},d,'game',d);
+  const json = JSON.stringify(report);
+  const page = html(report);
+  assert.ok(page.includes('evidence hash-mismatch: a&amp;b.txt (affected IDs: &lt;edit&gt;, base)'));
+  assert.equal(page.match(/Compare the evidence file/g).length,2);
+  assert.ok(page.includes('evidence missing-expected-hash: unpinned'));
+  assert.ok(page.includes('evidence hash-mismatch: other'));
+  assert.equal(JSON.stringify(report),json);
+  assert.equal(report.remedies.filter(r=>r.includes('Compare the evidence file')).length,3);
+}));
