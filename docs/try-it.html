@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon garden credits · Mosaic</title>
+<style>
+* {box-sizing:border-box}
+:root {--ink:#183831; --muted:#536660; --line:#d6dcd3; --paper:#fffef9; --rust:#a23917}
+body {margin:0 auto; padding:0 24px; max-width:1100px; color:var(--ink); background:#f6f5ed;
+  font:16px/1.45 system-ui,sans-serif; font-variant-numeric:tabular-nums}
+header,nav,.row,.brand,footer {display:flex; align-items:center; gap:14px}
+header,footer,.row {justify-content:space-between}
+header {height:78px}
+.brand,h1,h2,strong {font-family:Georgia,serif}
+.brand {gap:9px; font-size:28px; letter-spacing:-1px; font-weight:bold}
+a {color:inherit; text-underline-offset:4px}
+a,button,small,footer,code,summary {font-size:14px}
+button,summary {cursor:pointer}
+button {font-family:inherit; font-weight:600; border-radius:7px; padding:9px 14px; min-height:40px;
+  background:transparent; border:1px solid #aebdb2; color:inherit}
+button:hover {background:#e9eee6}
+button[aria-pressed=true] {background:#e2efe4; border-color:#387054; box-shadow:inset 0 0 0 1px #387054}
+:focus-visible {outline:3px solid #bd5719; outline-offset:3px}
+.hero {position:relative; isolation:isolate; border-radius:15px 15px 0 0; background:#102e31; color:#fff9e7;
+  overflow:hidden; padding:32px 38px}
+.hero svg {position:absolute; z-index:-1; right:0; height:100%; top:0}
+h1,h2,p {margin:0}
+h1 {font-weight:400; font-size:clamp(40px,6vw,64px); letter-spacing:-2px; line-height:1.12}
+.hero p {margin:6px 0 0; color:#d4e3da}
+#totals {border-bottom:1px solid var(--line); padding:16px 36px; background:#e9eee4; font-weight:600}
+article {display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); border-radius:0 0 15px 15px; background:var(--paper)}
+section {min-width:0; padding:28px 34px}
+section+section {border-left:1px solid var(--line)}
+h2 {font-weight:500; font-size:26px; letter-spacing:-.6px}
+#files,.actions {display:flex; gap:8px; margin:14px 0}
+#files button {flex:1; font:600 16px ui-monospace,monospace}
+#files .gone {text-decoration:line-through}
+.link {border:0; text-decoration:underline; text-underline-offset:4px; padding:4px 2px}
+small,footer,.note {color:var(--muted)}
+small {display:block}
+#trace {margin-top:18px}
+.credit {position:relative; padding-left:24px}
+.credit:before {content:""; position:absolute; left:4px; top:-16px; height:51px;
+  width:14px; border:solid #81998a; border-width:0 0 1px 1px; border-radius:0 0 0 9px}
+.credit:first-child:after {content:""; position:absolute; left:4px; top:35px; bottom:0; border-left:1px solid #81998a}
+.credit+.credit {margin-top:20px}
+.credit+.credit:before {height:55px; top:-20px}
+.credit summary {display:flex; align-items:center; gap:14px; list-style:none}
+.credit summary:after {content:"+"; margin-left:auto; font:24px Georgia}
+.credit[open] summary:after {content:"−"}
+.credit svg {width:68px; height:72px; border-radius:5px; flex:none}
+strong {display:block; font-size:21px; line-height:1.2; margin-bottom:3px}
+.credit p,.note {font-size:14px; padding-top:8px}
+#evidence {display:flex; gap:12px; align-items:center; margin:14px 0 8px}
+#evidence svg {flex:none}
+code {overflow-wrap:anywhere}
+.bad {color:var(--rust)}
+#change {background:var(--ink); border-color:var(--ink); color:white}
+#change:hover {background:#306152}
+#review {margin-top:24px; padding-top:18px; border-top:1px solid var(--line)}
+#issues details {margin-top:12px}
+#issues summary {line-height:1.65; color:var(--rust); font-weight:600}
+#issues p {padding:5px 0; overflow-wrap:anywhere}
+footer {padding:18px 2px 32px; flex-wrap:wrap}
+@media(max-width:880px){
+  section {padding:22px 16px}
+  .hero svg {right:-70px}
+  .credit svg {width:52px; height:62px}
+  .credit summary {gap:8px}
+}
+@media(max-width:740px){
+  body {padding:0 14px}
+  header {height:62px}
+  .hero {padding:18px 16px}
+  .hero svg {right:-44px; opacity:.84}
+  .hero p {font-size:14px; max-width:51%}
+  #totals {padding:12px; font-size:14px; text-align:center}
+  article {display:block}
+  section {padding:14px}
+  section+section {border:0; border-top:1px solid var(--line)}
+  h2 {font-size:23px}
+  strong {font-size:19px}
+  #files,.actions {margin:6px 0}
+  #issues details {margin-top:7px}
+  .credit+.credit {margin-top:14px}
+  .credit+.credit:before {top:-14px; height:45px}
+  #evidence {margin:6px 0}
+  #review {margin-top:12px; padding-top:12px}
+  button {padding:8px 10px}
+  footer {gap:8px}
+}
+@media(max-width:480px){
+  .hero svg {right:-42px; height:90%; top:10%}
+  h1 {font-size:34px; letter-spacing:-1.4px}
+  .hero svg {mask-image:linear-gradient(90deg,transparent 23%,black 53%)}
+}
+@media(max-width:370px){
+  .hero svg {right:-57px}
+  h1 {font-size:29px}
+  #files button {font-size:14px}
+  .credit svg {width:36px}
+  .brand {font-size:24px}
+  nav {gap:8px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+      <path fill="#27644d" d="M0 0h14v14A14 14 0 0 1 0 0M16 14A14 14 0 0 1 30 0v14M0 30V16h14A14 14 0 0 1 0 30M16 16a14 14 0 0 1 14 14H16"/>
+      <circle cx="23" cy="7" r="6" fill="#c28936"/>
+    </svg>Mosaic
+  </div>
+  <nav><a href="https://github.com/agammann/mosaic">GitHub</a><button id="reset">Reset</button></nav>
+</header>
+<main>
+  <div class="hero">
+    <svg viewBox="0 0 430 160" aria-hidden="true">
+      <defs>
+        <g id="sprig">
+          <path d="M0 0Q-4-43 5-87" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path fill="currentColor" d="M4-79Q-9-94 12-112Q20-96 4-79M2-64Q5-86 31-87Q26-69 2-64M2-56Q-17-65-18-90Q1-79 2-56M0-33Q2-59 35-61Q26-38 0-33M0-20Q-28-31-31-58Q-5-49 0-20M0-3Q7-29 35-30Q26-7 0-3"/>
+        </g>
+        <path id="spark" d="M0-7Q1 0 5 0Q0 1 0 7Q-1 0-5 0Q0-1 0-7" fill="#ffe4a4"/>
+        <g id="garden">
+          <circle cx="296" cy="72" r="61" fill="none" stroke="#afab74" stroke-width=".6"/>
+          <path d="M311 24a50 50 0 1 0 31 67a46 46 0 0 1-31-67" fill="#ffe6a7"/>
+          <use href="#spark" x="320" y="53"/><use href="#spark" x="204" y="40"/>
+          <use href="#spark" x="386" y="23"/><use href="#spark" x="145" y="74"/>
+          <path d="M50 160Q164 75 266 131T450 61V160" fill="#22524a"/>
+          <use href="#sprig" transform="translate(210 175) rotate(-28)" color="#579574"/>
+          <use href="#sprig" transform="translate(372 176) rotate(17) scale(1.32)" color="#72a385"/>
+          <use href="#sprig" transform="translate(278 178) rotate(-39) scale(.92)" color="#8bb69b"/>
+          <use href="#sprig" transform="translate(143 181) rotate(-45) scale(.78)" color="#406d58"/>
+          <use href="#sprig" transform="translate(394 180) rotate(-26) scale(.97)" color="#387258"/>
+          <use href="#sprig" transform="translate(305 179) rotate(35) scale(.77)" color="#c6c68a"/>
+        </g>
+      </defs>
+      <use href="#garden"/>
+    </svg>
+    <h1>Moon garden</h1>
+    <p>Release credits for a fictional game export</p>
+  </div>
+  <div id="totals" aria-live="polite"></div>
+  <article>
+    <section>
+      <div class="row"><h2>Exported files</h2><button id="toggle" class="link"></button></div>
+      <div id="files" role="group" aria-label="Select an export">
+        <button>art.txt</button><button>unknown.txt</button>
+      </div>
+      <small id="relation" aria-live="polite"></small>
+      <div id="trace"></div>
+    </section>
+    <section>
+      <h2>Shared evidence</h2>
+      <div id="evidence">
+        <svg width="32" height="40" viewBox="0 0 32 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M2 1H20L30 11V39H2ZM20 1V11H30M7 18H24M7 24H24M7 30H17"/>
+        </svg>
+        <div><b>license.txt</b><small id="status" aria-live="polite"></small></div>
+      </div>
+      <div class="actions"><button id="change"></button><button id="remove"></button></div>
+      <details id="proof"><summary>Compare SHA-256</summary><div id="hashes"></div></details>
+      <div id="review">
+        <div class="row"><h2>Needs review</h2><small id="count"></small></div>
+        <div id="issues" aria-live="polite"></div>
+      </div>
+    </section>
+  </article>
+</main>
+<footer><span>Local sample only. Check permissions and license terms separately.</span>
+  <a href="https://github.com/agammann/mosaic/blob/653255b3b79455bba15c875520d90e96234728ce/examples/manifest.json">Sample manifest</a>
+</footer>
+<template id="credit">
+  <details class="credit">
+    <summary>
+      <svg aria-hidden="true" preserveAspectRatio="xMidYMid slice" style="background:#102e31"><use href="#garden"/></svg>
+      <span><strong></strong><small></small><small></small></span>
+    </summary>
+    <p></p>
+  </details>
+</template>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+// Relevant Moon garden declarations from examples/manifest.json
+const assets = new Map([
+  ['crop', {id:'crop', title:'Moon garden crop', creator:'Example Editor',
+    source:'crop.txt', evidence:'Synthetic adaptation record', derived_from:['illustration']}],
+  ['illustration', {id:'illustration', title:'Moon garden', creator:'Example Artist',
+    source:'original.txt', evidence:'Synthetic license record'}]
+]);
+const expected = 'ca7515d6ff9ed6e8973fc8f2c0d9c5a4d8d7e326f1aaf7e113ae87b046a5bb51';
+// SHA-256 with " Edited." appended before the final newline
+const edited = 'db9eab2e76905924c6a7861081bdf617865bbd6331f97d23e5fa1c6c4d24588a';
+const files = [...$('files').children];
+let selected, removed, evidence;
+
+// From mosaic.mjs
+function lineage(id, stack = []) {
+    if (!assets.has(id)) throw Error(`Unknown asset: ${id}`);
+    if (stack.includes(id)) throw Error(`Derivative cycle: ${[...stack,id].join(' -> ')}`);
+    const a = assets.get(id);
+    return [a, ...(a.derived_from || []).flatMap(parent => lineage(parent,[...stack,id]))];
+  }
+
+
+function credit(asset) {
+  const item = $('credit').content.cloneNode(true);
+  const crop = asset.id === 'crop';
+  item.querySelector('svg').setAttribute('viewBox',crop ? '234 30 102 108' : '216 0 160 160');
+  item.querySelector('strong').textContent = asset.title;
+  const [by, proof] = item.querySelectorAll('small');
+  by.textContent = asset.creator + ' · CC-BY-4.0';
+  proof.textContent = (crop ? 'Crop' : 'Original') + ' · ' + evidenceLabel;
+  proof.classList.toggle('bad', evidence !== expected);
+  item.querySelector('p').textContent = asset.source + ' matches its declared SHA-256. ' +
+    asset.evidence + ' in license.txt.' + (crop ? ' Derived from illustration.' : '');
+  return item;
+}
+function warning(label, remedy) {
+  const item = document.createElement('details');
+  const summary = document.createElement('summary');
+  const body = document.createElement('p');
+  summary.textContent = label;
+  body.textContent = remedy;
+  item.append(summary,body);
+  $('issues').append(item);
+}
+let evidenceLabel;
+function render() {
+  const credits = removed.has('art.txt') ? [] : lineage('crop');
+  const affected = evidence === expected ? [] : credits.map(a => a.id);
+  evidenceLabel = !evidence ? 'Missing license' : affected.length ? 'License changed' : 'License matches';
+  const missing = removed.has(selected);
+  files.forEach(button => {
+    const path = button.textContent;
+    button.setAttribute('aria-pressed',path === selected);
+    button.classList.toggle('gone',removed.has(path));
+    button.setAttribute('aria-label',path + (removed.has(path) ? ' removed' : ''));
+  });
+  $('toggle').textContent = (missing ? 'Restore ' : 'Remove ') + selected;
+  $('relation').textContent = missing ? selected + ' is outside the sample export.' :
+    selected === 'unknown.txt' ? 'No manifest entry links this file to a credit.' :
+    'art.txt credits the crop and its original.';
+  $('trace').replaceChildren();
+  if (!missing && selected === 'art.txt') {
+    $('trace').append(...credits.map(credit));
+  }
+  $('status').textContent = !credits.length ?
+    (!evidence ? 'Removed' : evidence === expected ? 'Original' : 'Changed') + ' · No shipped credits to check' :
+    !affected.length ? 'SHA-256 matches for both credits' :
+    (evidence ? 'Hash mismatch' : 'Missing file') + ' for both credits';
+  $('status').classList.toggle('bad',!!affected.length);
+  $('change').textContent = evidence === expected ? 'Change license' : 'Restore license';
+  $('remove').hidden = !evidence;
+  $('remove').textContent = 'Remove license';
+  $('hashes').replaceChildren();
+  for (const [name,value] of [['Expected',expected],['Sample',evidence || 'File missing']]) {
+    const label = document.createElement('small');
+    const hash = document.createElement('code');
+    label.textContent = name;
+    hash.textContent = value;
+    $('hashes').append(label,hash);
+  }
+
+  // As in the HTML report, group shared evidence by path and status.
+  // The report count still includes a warning for each credited asset.
+  $('issues').replaceChildren();
+  if (affected.length) {
+    warning('license.txt · ' + (evidence ? 'hash-mismatch' : 'missing-file') + ' · ' + affected.join(', '),
+      evidence ? 'Compare with a trusted copy before updating evidence_sha256.' :
+      'Restore the file or correct evidence_path in the manifest.');
+  }
+  if (credits.length) {
+    warning('art.txt · missing-expected-hash','Verify the export and record its SHA-256 on the output entry.');
+  } else {
+    warning('art.txt · missing output','Restore the exported file or correct its path in outputs.');
+  }
+  if (!removed.has('unknown.txt')) {
+    warning('unknown.txt · unmapped','Add its export path and asset IDs to outputs or remove the unintended file.');
+  }
+  const groups = $('issues').childElementCount;
+  const warnings = groups + Math.max(0,affected.length - 1);
+  $('count').textContent = affected.length ? warnings + ' warnings grouped into ' + groups : 'Expand for fixes';
+  const count = (n,word) => n + ' ' + word + (n === 1 ? '' : 's');
+  $('totals').textContent = [count(2-removed.size,'file'),count(credits.length,'credit'),
+    count(warnings,'warning')].join('  ·  ');
+}
+for (const button of files) {
+  button.onclick = () => { selected = button.textContent; render(); };
+}
+$('toggle').onclick = () => {
+  if (removed.has(selected)) removed.delete(selected);
+  else removed.add(selected);
+  render();
+};
+$('change').onclick = () => { evidence = evidence === expected ? edited : expected; render(); };
+$('remove').onclick = () => { evidence = null; render(); $('change').focus(); };
+function reset() {
+  selected = 'art.txt';
+  removed = new Set();
+  evidence = expected;
+  $('proof').open = false;
+  render();
+}
+$('reset').onclick = reset;
+reset();
+</script>
+<!--
+MIT License
+
+Copyright (c) 2026 Mosaic contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-->
+</body>
+</html>

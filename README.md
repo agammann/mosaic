@@ -2,6 +2,8 @@
 
 Mosaic traces declared creative sources and derivatives to files in a local game or book export. It produces printable HTML credits and a JSON report with file hashes, missing outputs, unmapped files and evidence warnings. Its evidence covers supplied declarations and file identity. Review credits, permissions and license requirements separately.
 
+**[Follow the credits for one illustration](https://project-demos.alx21.chatgpt.site/mosaic/)** · [Demo source](https://github.com/agammann/mosaic/blob/main/docs/try-it.html)
+
 In the [fictional Moon garden export](examples/manifest.json), `art.txt` credits both the cropped illustration and its original. Change their shared `license.txt` and the HTML report flags **both credits** together.
 
 Requires Node.js 20 or later. Run from this directory using Node's built-in modules. All scanning takes place locally.
