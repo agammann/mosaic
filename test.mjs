@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,readFile,rm,symlink,mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {inspect,html,writeReports} from './mosaic.mjs';
@@ -105,4 +105,63 @@ test('HTML groups shared evidence by path and status without changing JSON',()=>
   assert.ok(page.includes('evidence hash-mismatch: other'));
   assert.equal(JSON.stringify(report),json);
   assert.equal(report.remedies.filter(r=>r.includes('Compare the evidence file')).length,3);
+}));
+
+test('CLI preserves valid UTF-8 credits and rejects malformed manifests before writing', () => fixture(async d => {
+  const manifest = JSON.parse(await readFile(new URL('examples/manifest.json', import.meta.url)));
+  const hash = createHash('sha256').update(await readFile(new URL('examples/book/art.txt', import.meta.url))).digest('hex');
+  const edit = manifest.assets[1];
+  edit.creator = 'Example Éditor � 🌙';
+  edit.id = ' 裁剪 ';
+  manifest.outputs[0].assets = [edit.id];
+  manifest.outputs[0].sha256 = hash.toUpperCase();
+
+  const file = path.join(d, 'manifest.json');
+  const saved = path.join(d, 'saved');
+  const fresh = path.join(d, 'fresh');
+  const run = prefix => spawnSync(process.execPath,
+    ['mosaic.mjs',file,'examples/book','book',prefix,'examples/source'],
+    {cwd:new URL('.', import.meta.url), encoding:'utf8'});
+  const valid = Buffer.from(JSON.stringify(manifest));
+  await writeFile(file, valid);
+  const result = run(saved);
+  assert.equal(result.status, 0, result.stderr);
+  const json = await readFile(saved+'.json', 'utf8');
+  const page = await readFile(saved+'.html', 'utf8');
+  const report = JSON.parse(json);
+  assert.deepEqual(report.warnings, []);
+  assert.deepEqual(report.credits[0], edit);
+  assert.ok(page.includes(edit.creator));
+
+  const corrupt = Buffer.from(valid);
+  corrupt[corrupt.indexOf('Éditor')] = 0xff;
+  const blank = structuredClone(manifest);
+  blank.assets[1].id = blank.outputs[0].assets[0] = ' \t\u3000';
+  for (const [bytes, error] of [[corrupt, /UTF-8/], [Buffer.from(JSON.stringify(blank)), /asset IDs.*nonblank/i]]) {
+    await writeFile(file, bytes);
+    for (const prefix of [fresh, saved]) {
+      const failure = run(prefix);
+      assert.equal(failure.status, 1);
+      assert.match(failure.stderr, error);
+      assert.deepEqual(await readFile(file), bytes);
+      assert.equal(await readFile(saved+'.json', 'utf8'), json);
+      assert.equal(await readFile(saved+'.html', 'utf8'), page);
+      for (const ext of ['.json','.html']) await assert.rejects(readFile(fresh+ext), {code:'ENOENT'});
+    }
+  }
+}));
+
+test('manifest errors identify invalid hash and lineage fields before file verification', () => fixture(async d => {
+  for (const [fields, error] of [
+    [{id:42}, /asset IDs.*nonblank/i],
+    [{sha256:0}, /Asset a sha256.*string/],
+    [{evidence_sha256:123}, /Asset a evidence_sha256.*string/],
+    [{derived_from:'parent'}, /Asset a derived_from.*array/],
+    [{derived_from:''}, /Asset a derived_from.*array/],
+    [{derived_from:[' ']}, /Referenced asset IDs/]
+  ]) {
+    await assert.rejects(inspect({assets:[asset('a', fields)], outputs:[]}, d, 'game'), error);
+  }
+  const output = {path:'absent', assets:['a'], sha256:123};
+  await assert.rejects(inspect({assets:[asset('a')], outputs:[output]}, d, 'game'), /Output absent sha256.*string/);
 }));

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {isUtf8} from 'node:buffer';
 import {createReadStream} from 'node:fs';
 import {readFile, readdir, lstat, realpath, open, unlink} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -7,6 +8,9 @@ import {fileURLToPath} from 'node:url';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hasText = value => typeof value === 'string' && value.trim().length > 0;
+function validateHash(value, label) {
+  if (value != null && typeof value !== 'string') throw Error(`${label} must be a string`);
+}
 function validatePath(value, label) {
   if (typeof value !== 'string' || !value || value.startsWith('/') || value.includes('\\') || value.includes(':') || value.split('/').some(x => !x || x === '.' || x === '..')) throw Error(`Invalid ${label} path: ${value}`);
 }
@@ -68,14 +72,21 @@ function remedy(status, kind) {
 
 export async function inspect(manifest, root, kind, sourceRoot) {
   if (!['game','book'].includes(kind)) throw Error('Adapter must be game or book');
-  if (!Array.isArray(manifest.assets) || !Array.isArray(manifest.outputs)) throw Error('Manifest needs assets and outputs arrays');
+  if (!Array.isArray(manifest?.assets) || !Array.isArray(manifest.outputs)) throw Error('Manifest needs assets and outputs arrays');
   const assets = new Map();
   for (const a of manifest.assets) {
-    if (!a.id || assets.has(a.id)) throw Error('Asset IDs must be unique and nonempty');
+    if (!hasText(a?.id)) throw Error('Asset IDs must be nonblank strings');
+    if (assets.has(a.id)) throw Error(`Duplicate asset ID: ${a.id}`);
+    validateHash(a.sha256, `Asset ${a.id} sha256`);
+    validateHash(a.evidence_sha256, `Asset ${a.id} evidence_sha256`);
+    if (a.derived_from !== undefined && !Array.isArray(a.derived_from)) {
+      throw Error(`Asset ${a.id} derived_from must be an array of asset IDs`);
+    }
     assets.set(a.id,a);
   }
   const lineages = new Map(), visiting = new Set();
   function lineage(id) {
+    if (!hasText(id)) throw Error('Referenced asset IDs must be nonblank strings');
     const cached = lineages.get(id);
     if (cached) return cached;
     const a = assets.get(id);
@@ -96,7 +107,8 @@ export async function inspect(manifest, root, kind, sourceRoot) {
   for (const id of assets.keys()) lineage(id);
   const shipped = await files(root), mapping = new Map();
   for (const o of manifest.outputs) {
-    validatePath(o.path,'output');
+    validatePath(o?.path,'output');
+    validateHash(o.sha256, `Output ${o.path} sha256`);
     if (mapping.has(o.path)) throw Error(`Duplicate output: ${o.path}`);
     if (!Array.isArray(o.assets) || !o.assets.length) throw Error(`Output needs assets: ${o.path}`);
     o.assets.forEach(lineage);
@@ -198,7 +210,9 @@ export async function writeReports(prefix, report, protectedRoots) {
 async function main() {
   const [manifestFile,root,kind,out,sourceRoot] = process.argv.slice(2);
   if (!out || !sourceRoot) throw Error('Usage: node mosaic.mjs manifest.json export-directory game|book report-prefix source-directory');
-  const manifest = JSON.parse(await readFile(manifestFile,'utf8'));
+  const bytes = await readFile(manifestFile);
+  if (!isUtf8(bytes)) throw Error('Invalid UTF-8 in manifest. Save the manifest as UTF-8 and retry.');
+  const manifest = JSON.parse(bytes.toString('utf8'));
   const report = await inspect(manifest,root,kind,sourceRoot);
   const names = await writeReports(out,report,[root,sourceRoot]);
   console.log(`Wrote ${names.join(" and ")}`);

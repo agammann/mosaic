@@ -30,9 +30,9 @@ Choose a new report prefix outside both input directories. Mosaic reserves both 
 
 ## Manifest
 
-Use the synthetic example as a starting point. `assets` list stable IDs, title, creator, source URL, an SPDX license expression where available, and evidence description. Blank or non-text creator, URL, license and evidence fields produce an incomplete-evidence warning. Mosaic records these values as declarations and leaves SPDX and REUSE validation to separate checks.
+Save the manifest as UTF-8 JSON. Use unique, nonblank strings for asset IDs and an array of parent IDs for `derived_from` when present. Supply hashes as strings. `assets` list stable IDs, title, creator, source URL, an SPDX license expression where available, and evidence description. Blank or non-text creator, URL, license and evidence fields produce an incomplete-evidence warning. Mosaic records these values as declarations and leaves SPDX and REUSE validation to separate checks.
 
-Set `source_path` and `evidence_path` to regular files relative to the source directory. Supply their expected hashes in `sha256` and `evidence_sha256`. A missing file, a directory in place of a file, or an absent or mismatched hash appears in the warning list. `derived_from` lists parent IDs. `outputs` maps exact slash-separated export paths to asset IDs, expected output `sha256` and an optional book page label. Keep paths within the selected roots and use regular paths without symlinks. Concurrent changes are outside the scan guarantees.
+Set `source_path` and `evidence_path` to regular files relative to the source directory. Supply their expected hashes in `sha256` and `evidence_sha256`. A missing file, a directory in place of a file, or an absent or mismatched hash appears in the warning list. `outputs` maps exact slash-separated export paths to asset IDs, expected output `sha256` and an optional book page label. Keep paths within the selected roots and use regular paths without symlinks. Concurrent changes are outside the scan guarantees.
 
 Mosaic credits the assets and ancestors associated with shipped files. The synthetic sample deliberately omits the expected output hash. Its declared source fixtures keep the pinned bytes across checkout settings. Matching hashes cover only byte identity. Verify attribution and license requirements separately.
 
