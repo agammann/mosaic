@@ -26,6 +26,13 @@ test('a directory in an evidence declaration becomes a report warning', () => fi
   assert.deepEqual(report.warnings, ['evidence not-regular-file: a']);
 }));
 
+test('a file in place of an evidence directory does not abort the scan', () => fixture(async d => {
+  const a = asset('a', {evidence_path:'page.png/license.txt'});
+  const report = await inspect({assets:[a], outputs:[{path:'page.png', assets:['a']}]}, d, 'game', d);
+  assert.equal(report.verification[0].evidence.status, 'missing-file');
+  assert.ok(report.warnings.includes('evidence missing-file: a'));
+}));
+
 test('blank and non-string declarations require review even when hashes match', () => fixture(async d => {
   const hash = createHash('sha256').update('synthetic').digest('hex');
   const a = asset('a', {creator:'   ', source_url:23, evidence:' ', source_path:'page.png', sha256:hash, evidence_path:'page.png', evidence_sha256:hash});

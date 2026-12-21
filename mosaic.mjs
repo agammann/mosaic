@@ -35,7 +35,7 @@ async function verifyFile(root, filename, expected) {
     const sha256 = await hashFile(root,filename);
     return {path:filename,sha256,status:!expected ? 'missing-expected-hash' : expected.toLowerCase() === sha256 ? 'matched' : 'hash-mismatch'};
   } catch (e) {
-    if (e.code === 'ENOENT') return {path:filename,status:'missing-file'};
+    if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return {path:filename,status:'missing-file'};
     if (e instanceof NonRegularFileError) return {path:filename,status:'not-regular-file'};
     throw e;
   }
@@ -74,25 +74,39 @@ export async function inspect(manifest, root, kind, sourceRoot) {
     if (!a.id || assets.has(a.id)) throw Error('Asset IDs must be unique and nonempty');
     assets.set(a.id,a);
   }
-  function lineage(id, stack = []) {
-    if (!assets.has(id)) throw Error(`Unknown asset: ${id}`);
-    if (stack.includes(id)) throw Error(`Derivative cycle: ${[...stack,id].join(' -> ')}`);
+  const lineages = new Map(), visiting = new Set();
+  function lineage(id) {
+    const cached = lineages.get(id);
+    if (cached) return cached;
     const a = assets.get(id);
-    return [a, ...(a.derived_from || []).flatMap(parent => lineage(parent,[...stack,id]))];
+    if (!a) throw Error(`Unknown asset: ${id}`);
+    if (visiting.has(id)) throw Error(`Derivative cycle: ${[...visiting,id].join(' -> ')}`);
+    visiting.add(id);
+    const ids = collectLineages(a.derived_from, new Set([id]));
+    visiting.delete(id);
+    lineages.set(id, ids);
+    return ids;
   }
-  for (const a of assets.values()) lineage(a.id);
+  function collectLineages(roots, ids = new Set()) {
+    if (roots) roots.forEach(root => {
+      for (const id of lineage(root)) ids.add(id);
+    });
+    return ids;
+  }
+  for (const id of assets.keys()) lineage(id);
   const shipped = await files(root), mapping = new Map();
   for (const o of manifest.outputs) {
     validatePath(o.path,'output');
     if (mapping.has(o.path)) throw Error(`Duplicate output: ${o.path}`);
     if (!Array.isArray(o.assets) || !o.assets.length) throw Error(`Output needs assets: ${o.path}`);
-    o.assets.forEach(id => lineage(id)); mapping.set(o.path,o);
+    o.assets.forEach(lineage);
+    mapping.set(o.path,o);
   }
   const credits = new Map(), outputs = [];
   for (const filename of shipped) {
     const sha256 = await hashFile(root,filename);
     const declared = mapping.get(filename);
-    const ids = declared ? [...new Set(declared.assets.flatMap(id => lineage(id).map(a=>a.id)))] : [];
+    const ids = declared ? [...collectLineages(declared.assets)] : [];
     for (const id of ids) credits.set(id, assets.get(id));
     outputs.push({path:filename,sha256,page:kind === 'book' ? (declared?.page ?? null) : undefined,assets:ids, status:declared ? (!declared.sha256 ? 'missing-expected-hash' : declared.sha256.toLowerCase() !== sha256 ? 'hash-mismatch' : 'mapped') : 'unmapped'});
   }
