@@ -152,6 +152,13 @@ footer {padding:18px 2px 32px; flex-wrap:wrap}
       </div>
       <small id="relation" aria-live="polite"></small>
       <div id="trace"></div>
+      <details id="creditEditor"><summary>Edit fictional credits</summary>
+        <p>Changing a declaration does not establish rights. This local exercise only changes report metadata.</p>
+        <label for="artistCredit">Original artist</label><input id="artistCredit" maxlength="80" value="Example Artist" style="width:100%">
+        <label for="editorCredit">Adaptation editor</label><input id="editorCredit" maxlength="80" value="Example Editor" style="width:100%">
+        <label><input id="mapUnknown" type="checkbox"> Link unknown.txt to the original illustration</label>
+        <button id="applyCredits">Update credit report</button><p id="creditStatus" role="status"></p>
+      </details>
     </section>
     <section>
       <h2>Shared evidence</h2>
@@ -196,7 +203,7 @@ const expected = 'ca7515d6ff9ed6e8973fc8f2c0d9c5a4d8d7e326f1aaf7e113ae87b046a5bb
 // SHA-256 with " Edited." appended before the final newline
 const edited = 'db9eab2e76905924c6a7861081bdf617865bbd6331f97d23e5fa1c6c4d24588a';
 const files = [...$('files').children];
-let selected, removed, evidence;
+let selected, removed, evidence, mapUnknown=false;
 
 // From mosaic.mjs
 function lineage(id, stack = []) {
@@ -231,7 +238,7 @@ function warning(label, remedy) {
 }
 let evidenceLabel;
 function render() {
-  const credits = removed.has('art.txt') ? [] : lineage('crop');
+  const credits = [...(removed.has('art.txt') ? [] : lineage('crop')), ...(mapUnknown&&!removed.has('unknown.txt')?[assets.get('illustration')]:[])].filter((a,i,items)=>items.findIndex(b=>b.id===a.id)===i);
   const affected = evidence === expected ? [] : credits.map(a => a.id);
   evidenceLabel = !evidence ? 'Missing license' : affected.length ? 'License changed' : 'License matches';
   const missing = removed.has(selected);
@@ -243,16 +250,17 @@ function render() {
   });
   $('toggle').textContent = (missing ? 'Restore ' : 'Remove ') + selected;
   $('relation').textContent = missing ? selected + ' is outside the sample export.' :
-    selected === 'unknown.txt' ? 'No manifest entry links this file to a credit.' :
+    selected === 'unknown.txt' ? mapUnknown?'unknown.txt links to the original illustration.':'No manifest entry links this file to a credit.' :
     'art.txt credits the crop and its original.';
   $('trace').replaceChildren();
   if (!missing && selected === 'art.txt') {
-    $('trace').append(...credits.map(credit));
+    $('trace').append(...lineage('crop').map(credit));
   }
+  if (!missing && selected==='unknown.txt' && mapUnknown) $('trace').append(credit(assets.get('illustration')));
   $('status').textContent = !credits.length ?
     (!evidence ? 'Removed' : evidence === expected ? 'Original' : 'Changed') + ' · No shipped credits to check' :
-    !affected.length ? 'SHA-256 matches for both credits' :
-    (evidence ? 'Hash mismatch' : 'Missing file') + ' for both credits';
+    !affected.length ? 'SHA-256 matches for '+credits.length+(credits.length===1?' credit':' credits') :
+    (evidence ? 'Hash mismatch' : 'Missing file') + ' for '+credits.length+(credits.length===1?' credit':' credits');
   $('status').classList.toggle('bad',!!affected.length);
   $('change').textContent = evidence === expected ? 'Change license' : 'Restore license';
   $('remove').hidden = !evidence;
@@ -274,14 +282,15 @@ function render() {
       evidence ? 'Compare with a trusted copy before updating evidence_sha256.' :
       'Restore the file or correct evidence_path in the manifest.');
   }
-  if (credits.length) {
+  if (!removed.has('art.txt')) {
     warning('art.txt · missing-expected-hash','Verify the export and record its SHA-256 on the output entry.');
   } else {
     warning('art.txt · missing output','Restore the exported file or correct its path in outputs.');
   }
-  if (!removed.has('unknown.txt')) {
+  if (!removed.has('unknown.txt') && !mapUnknown) {
     warning('unknown.txt · unmapped','Add its export path and asset IDs to outputs or remove the unintended file.');
   }
+  if (!removed.has('unknown.txt') && mapUnknown) warning('unknown.txt · missing-expected-hash','The new declaration needs independent file verification.');
   const groups = $('issues').childElementCount;
   const warnings = groups + Math.max(0,affected.length - 1);
   $('count').textContent = affected.length ? warnings + ' warnings grouped into ' + groups : 'Expand for fixes';
@@ -299,7 +308,17 @@ $('toggle').onclick = () => {
 };
 $('change').onclick = () => { evidence = evidence === expected ? edited : expected; render(); };
 $('remove').onclick = () => { evidence = null; render(); $('change').focus(); };
+$('applyCredits').onclick=()=>{
+  const artist=$('artistCredit').value.trim(), editor=$('editorCredit').value.trim();
+  if(!artist||!editor){$('creditStatus').textContent='Both fictional credit names are required.';return;}
+  assets.get('illustration').creator=artist; assets.get('crop').creator=editor;
+  mapUnknown=$('mapUnknown').checked;
+  $('creditStatus').textContent='Report updated. Declared names do not verify rights or file identity.'; render();
+};
 function reset() {
+  assets.get('illustration').creator='Example Artist'; assets.get('crop').creator='Example Editor';
+  $('artistCredit').value='Example Artist'; $('editorCredit').value='Example Editor'; $('mapUnknown').checked=false; mapUnknown=false;
+  $('creditEditor').open=false; $('creditStatus').textContent='';
   selected = 'art.txt';
   removed = new Set();
   evidence = expected;
