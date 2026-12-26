@@ -6,8 +6,26 @@ import {execFileSync,spawnSync} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {inspect,html,writeReports} from './mosaic.mjs';
+
 const asset=(id,extra={})=>({id,creator:'A',source_url:'https://example.com',license:'CC-BY-4.0',evidence:'captured license',sha256:'abc',...extra});
 async function fixture(fn){const d=await mkdtemp(path.join(os.tmpdir(),'mosaic-'));try{await writeFile(path.join(d,'page.png'),'synthetic');return await fn(d)}finally{await rm(d,{recursive:true,force:true})}}
+
+test('shared evidence is checked per credit and refreshed on the next scan', () => fixture(async d => {
+  const expected = createHash('sha256').update('synthetic').digest('hex');
+  const manifest = {
+    assets: [
+      asset('a',{evidence_path:'page.png',evidence_sha256:expected}),
+      asset('b',{evidence_path:'page.png',evidence_sha256:'wrong'}),
+      asset('c',{evidence_path:'page.png'})
+    ],
+    outputs: [{path:'page.png',assets:['a','b','c']}]
+  };
+  const statuses = async () => (await inspect(manifest,d,'game',d)).verification.map(v => v.evidence.status);
+  assert.deepEqual(await statuses(), ['matched','hash-mismatch','missing-expected-hash']);
+  await writeFile(path.join(d,'page.png'),'changed');
+  assert.deepEqual(await statuses(), ['hash-mismatch','hash-mismatch','missing-expected-hash']);
+}));
+
 test('game lineage credits only shipped assets and exposes unknowns',()=>fixture(async d=>{const r=await inspect({assets:[asset('source'),asset('edit',{derived_from:['source']}),asset('unused')],outputs:[{path:'page.png',assets:['edit']},{path:'absent.png',assets:['unused']}]},d,'game');assert.deepEqual(r.credits.map(a=>a.id),['edit','source']);assert.match(r.warnings.join(),/missing output/)}));
 test('book pages and output hash mismatch are visible',()=>fixture(async d=>{const r=await inspect({assets:[asset('a')],outputs:[{path:'page.png',page:3,assets:['a'],sha256:'wrong'}]},d,'book');assert.equal(r.outputs[0].page,3);assert.equal(r.outputs[0].status,'hash-mismatch')}));
 test('unmapped files and incomplete evidence are visible',()=>fixture(async d=>{let r=await inspect({assets:[],outputs:[]},d,'game');assert.equal(r.outputs[0].status,'unmapped');r=await inspect({assets:[{id:'a'}],outputs:[{path:'page.png',assets:['a']}]},d,'book');assert.match(r.warnings.join(),/incomplete evidence/);assert.match(r.warnings.join(),/missing-path/)}));
