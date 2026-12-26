@@ -31,12 +31,13 @@ async function hashFile(root, relative) {
   for await (const chunk of createReadStream(current)) hash.update(chunk);
   return hash.digest('hex');
 }
-async function verifyFile(root, filename, expected) {
+async function verifyFile(root, filename, expected, hashes) {
   if (!filename) return {status:'missing-path'};
   validatePath(filename,'input');
   if (!root) return {path:filename,status:'missing-root'};
   try {
-    const sha256 = await hashFile(root,filename);
+    if (!hashes.has(filename)) hashes.set(filename, await hashFile(root,filename));
+    const sha256 = hashes.get(filename);
     return {path:filename,sha256,status:!expected ? 'missing-expected-hash' : expected.toLowerCase() === sha256 ? 'matched' : 'hash-mismatch'};
   } catch (e) {
     if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return {path:filename,status:'missing-file'};
@@ -130,10 +131,12 @@ export async function inspect(manifest, root, kind, sourceRoot) {
   for (const o of outputs) if(o.status !== 'mapped') warn(o.status, o.path, 'output');
   for (const o of manifest.outputs) if (!shipped.includes(o.path)) warn('missing output', o.path);
   const verification = [];
+  // Reuse file reads within this inspection, but check every declaration independently.
+  const hashes = new Map();
   for (const a of credits.values()) {
     if (![a.creator, a.source_url, a.license, a.evidence].every(hasText)) warn('incomplete evidence', a.id);
-    const source = await verifyFile(sourceRoot,a.source_path,a.sha256);
-    const evidence = await verifyFile(sourceRoot,a.evidence_path,a.evidence_sha256);
+    const source = await verifyFile(sourceRoot,a.source_path,a.sha256,hashes);
+    const evidence = await verifyFile(sourceRoot,a.evidence_path,a.evidence_sha256,hashes);
     verification.push({asset:a.id,source,evidence});
     if (source.status !== 'matched') warn(source.status, a.id, 'source');
     if (evidence.status !== 'matched') warn(evidence.status, a.id, 'evidence');
