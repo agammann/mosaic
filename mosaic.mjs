@@ -215,7 +215,7 @@ async function main() {
   if (!out || !sourceRoot) throw Error('Usage: node mosaic.mjs manifest.json export-directory game|book report-prefix source-directory');
   const bytes = await readFile(manifestFile);
   if (!isUtf8(bytes)) throw Error('Invalid UTF-8 in manifest. Save the manifest as UTF-8 and retry.');
-  const manifest = JSON.parse(bytes.toString('utf8'));
+  const manifest = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''));
   const report = await inspect(manifest,root,kind,sourceRoot);
   const names = await writeReports(out,report,[root,sourceRoot]);
   console.log(`Wrote ${names.join(" and ")}`);

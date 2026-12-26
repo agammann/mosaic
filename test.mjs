@@ -151,11 +151,24 @@ test('CLI preserves valid UTF-8 credits and rejects malformed manifests before w
   assert.deepEqual(report.credits[0], edit);
   assert.ok(page.includes(edit.creator));
 
+  const bom = Buffer.from('\uFEFF');
+  const prefixed = path.join(d, 'prefixed');
+  await writeFile(file, Buffer.concat([bom, valid]));
+  const resultWithBom = run(prefixed);
+  assert.equal(resultWithBom.status, 0, resultWithBom.stderr);
+  assert.equal(await readFile(prefixed+'.json', 'utf8'), json);
+  assert.equal(await readFile(prefixed+'.html', 'utf8'), page);
+
   const corrupt = Buffer.from(valid);
   corrupt[corrupt.indexOf('Éditor')] = 0xff;
   const blank = structuredClone(manifest);
   blank.assets[1].id = blank.outputs[0].assets[0] = ' \t\u3000';
-  for (const [bytes, error] of [[corrupt, /UTF-8/], [Buffer.from(JSON.stringify(blank)), /asset IDs.*nonblank/i]]) {
+  for (const [bytes, error] of [
+    [corrupt, /UTF-8/],
+    [Buffer.from(JSON.stringify(blank)), /asset IDs.*nonblank/i],
+    [Buffer.concat([bom, bom, valid]), /JSON/],
+    [Buffer.concat([bom, valid.subarray(0, -1)]), /JSON/]
+  ]) {
     await writeFile(file, bytes);
     for (const prefix of [fresh, saved]) {
       const failure = run(prefix);
